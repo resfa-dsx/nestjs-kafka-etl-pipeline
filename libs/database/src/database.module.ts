@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
-import { DatabaseService } from './database.service';
+import { IdempotencyService } from './idempotency.service';
+import { PrismaService } from './prisma.service';
 
 @Module({
-  providers: [DatabaseService],
-  exports: [DatabaseService],
+  providers: [PrismaService, IdempotencyService],
+  exports: [PrismaService, IdempotencyService],
 })
 export class DatabaseModule {}

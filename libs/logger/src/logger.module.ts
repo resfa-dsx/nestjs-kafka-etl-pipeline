@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { LoggerService } from './logger.service';
+import { StructuredLogger } from './logger.service';
 
 @Module({
-  providers: [LoggerService],
-  exports: [LoggerService],
+  providers: [StructuredLogger],
+  exports: [StructuredLogger],
 })
 export class LoggerModule {}

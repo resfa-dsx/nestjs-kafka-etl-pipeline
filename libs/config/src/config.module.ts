@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from './config.service';
+import { ConfigModule as NestConfigModule } from '@nestjs/config';
+import { envSchema } from './env.schema';
 
 @Module({
-  providers: [ConfigService],
-  exports: [ConfigService],
+  imports: [
+    NestConfigModule.forRoot({
+      isGlobal: true,
+      validate: (config) => envSchema.parse(config),
+    }),
+  ],
+  exports: [NestConfigModule],
 })
-export class ConfigModule {}
+export class SharedConfigModule {}
