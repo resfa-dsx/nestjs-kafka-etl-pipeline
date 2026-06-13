@@ -42,6 +42,14 @@ Topic names are centralized in `libs/kafka/src/kafka.constants.ts`.
 - `enriched.activity-events.v1`
 - `dead-letter.activity-events.v1`
 
+## Event Contract
+
+The template intentionally keeps the domain generic, but `eventType` is strict to make contract validation explicit. Supported values are:
+
+- `page.view`
+- `user.signup`
+- `button.click`
+
 ## Local Setup
 
 ```bash

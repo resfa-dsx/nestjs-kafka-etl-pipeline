@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  ActivityEventTypeV1,
   NormalizedActivityEventV1,
   RawActivityEventV1,
   rawActivityEventV1Schema,
@@ -90,16 +91,14 @@ export class NormalizerService {
   }
 
   private normalize(event: RawActivityEventV1): NormalizedActivityEventV1 {
-    const eventType = event.eventType.trim().toLowerCase();
+    const eventType = event.eventType;
 
     return {
       eventId: event.eventId,
       correlationId: event.correlationId,
       userId: event.userId.trim(),
       eventType,
-      eventCategory: eventType.includes('.')
-        ? eventType.split('.')[0]
-        : 'general',
+      eventCategory: eventCategory(eventType),
       source: event.source.trim().toLowerCase(),
       occurredAt: event.occurredAt,
       receivedAt: event.receivedAt,
@@ -107,6 +106,10 @@ export class NormalizerService {
       metadata: event.metadata,
     };
   }
+}
+
+function eventCategory(eventType: ActivityEventTypeV1): string {
+  return eventType.split('.')[0] ?? 'general';
 }
 
 function formatZodError(error: ZodError): string {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { activityEventTypeV1Schema } from './activity-event-type.v1';
 
 export const metadataSchema = z.record(z.unknown()).default({});
 
@@ -7,7 +8,7 @@ export const activityEventRequestV1Schema = z.object({
   correlationId: z.string().uuid().optional(),
   occurredAt: z.string().datetime().optional(),
   userId: z.string().min(1),
-  eventType: z.string().min(1),
+  eventType: activityEventTypeV1Schema,
   source: z.string().min(1),
   payload: z.record(z.unknown()).default({}),
   metadata: metadataSchema,

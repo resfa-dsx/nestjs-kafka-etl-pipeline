@@ -1,4 +1,5 @@
 import {
+  activityEventTypeV1Schema,
   createDeadLetterEventV1,
   deadLetterEventV1Schema,
   rawActivityEventV1Schema,
@@ -28,6 +29,15 @@ describe('event contracts', () => {
         userId: '',
       }),
     ).toThrow();
+  });
+
+  it('accepts only supported activity event types', () => {
+    expect(activityEventTypeV1Schema.parse('page.view')).toBe('page.view');
+    expect(activityEventTypeV1Schema.parse('user.signup')).toBe('user.signup');
+    expect(activityEventTypeV1Schema.parse('button.click')).toBe(
+      'button.click',
+    );
+    expect(() => activityEventTypeV1Schema.parse('order.created')).toThrow();
   });
 
   it('creates DLQ payloads with identifiers when present', () => {

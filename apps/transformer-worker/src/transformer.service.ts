@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  ActivityEventTypeV1,
   EnrichedActivityEventV1,
   NormalizedActivityEventV1,
   normalizedActivityEventV1Schema,
@@ -114,12 +115,8 @@ export class TransformerService {
   }
 }
 
-function resolvePriority(eventType: string): 'low' | 'normal' | 'high' {
-  if (/(checkout|purchase|order|payment)/.test(eventType)) {
-    return 'high';
-  }
-
-  if (/(view|impression)/.test(eventType)) {
+function resolvePriority(eventType: ActivityEventTypeV1): 'low' | 'normal' {
+  if (eventType === 'page.view' || eventType === 'button.click') {
     return 'low';
   }
 
