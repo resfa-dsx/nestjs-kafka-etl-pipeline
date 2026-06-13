@@ -1,8 +1,16 @@
 import { NestFactory } from '@nestjs/core';
-import { LoaderWorkerModule } from './loader-worker.module';
+import { createKafkaMicroserviceOptions } from 'app/kafka';
+import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(LoaderWorkerModule);
-  await app.listen(process.env.port ?? 3000);
+  const app = await NestFactory.createMicroservice(
+    AppModule,
+    createKafkaMicroserviceOptions({
+      clientId: 'loader-worker',
+      groupId: 'loader-worker-group',
+    }),
+  );
+
+  await app.listen();
 }
 bootstrap();
