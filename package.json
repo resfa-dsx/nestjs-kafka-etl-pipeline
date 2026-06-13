@@ -87,8 +87,8 @@
     "coverageDirectory": "./coverage",
     "testEnvironment": "node",
     "roots": [
-      "<rootDir>/apps/",
-      "<rootDir>/libs/"
+      "<rootDir>/apps",
+      "<rootDir>/libs"
     ],
     "moduleNameMapper": {
       "^app/config(|/.*)$": "<rootDir>/libs/config/src/$1",
