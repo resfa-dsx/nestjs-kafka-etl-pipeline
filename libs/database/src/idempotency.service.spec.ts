@@ -72,8 +72,10 @@ function createTransaction(processed: Set<string>) {
             };
           };
         }) => {
-        const key = `${where.consumerName_eventId.consumerName}:${where.consumerName_eventId.eventId}`;
-        return Promise.resolve(processed.has(key) ? { id: 'processed' } : null);
+          const key = `${where.consumerName_eventId.consumerName}:${where.consumerName_eventId.eventId}`;
+          return Promise.resolve(
+            processed.has(key) ? { id: 'processed' } : null,
+          );
         },
       ),
       create: jest.fn(
@@ -86,8 +88,8 @@ function createTransaction(processed: Set<string>) {
             topic: string;
           };
         }) => {
-        processed.add(`${data.consumerName}:${data.eventId}`);
-        return Promise.resolve(data);
+          processed.add(`${data.consumerName}:${data.eventId}`);
+          return Promise.resolve(data);
         },
       ),
     },

@@ -2,7 +2,7 @@ import { LoaderService } from './loader.service';
 
 describe('LoaderService', () => {
   it('uses upsert for retry-safe persistence', async () => {
-    const upsert = jest.fn();
+    const upsert = jest.fn<Promise<void>, [UpsertArgs]>().mockResolvedValue();
     const idempotency = {
       processOnce: jest.fn(async (_input: unknown, handler: LoaderHandler) =>
         handler({
@@ -43,19 +43,15 @@ describe('LoaderService', () => {
       },
     });
 
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          eventId: '7a6c6719-7f87-4725-8805-b1a0e6578641',
-        },
-        create: expect.objectContaining({
-          eventId: '7a6c6719-7f87-4725-8805-b1a0e6578641',
-        }),
-        update: expect.objectContaining({
-          eventType: 'page.view',
-        }),
-      }),
+    const [upsertArgs] = upsert.mock.calls[0];
+
+    expect(upsertArgs.where.eventId).toBe(
+      '7a6c6719-7f87-4725-8805-b1a0e6578641',
     );
+    expect(upsertArgs.create.eventId).toBe(
+      '7a6c6719-7f87-4725-8805-b1a0e6578641',
+    );
+    expect(upsertArgs.update.eventType).toBe('page.view');
   });
 
   it('sends invalid enriched events to the DLQ', async () => {
@@ -81,6 +77,18 @@ describe('LoaderService', () => {
 
 type LoaderHandler = (tx: {
   activityEvent: {
-    upsert: jest.Mock;
+    upsert: jest.Mock<Promise<void>, [UpsertArgs]>;
   };
 }) => Promise<void>;
+
+type UpsertArgs = {
+  where: {
+    eventId: string;
+  };
+  create: {
+    eventId: string;
+  };
+  update: {
+    eventType?: string;
+  };
+};

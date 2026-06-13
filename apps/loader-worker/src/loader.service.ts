@@ -88,10 +88,14 @@ export class LoaderService {
         originalPayload: event,
       });
 
-      this.logger.logEvent('error', 'Sent failed enriched activity event to DLQ', {
-        eventId: event.eventId,
-        consumerName: KAFKA_CONSUMERS.LOADER,
-      });
+      this.logger.logEvent(
+        'error',
+        'Sent failed enriched activity event to DLQ',
+        {
+          eventId: event.eventId,
+          consumerName: KAFKA_CONSUMERS.LOADER,
+        },
+      );
 
       return 'processed';
     }

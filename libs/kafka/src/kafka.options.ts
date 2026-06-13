@@ -29,5 +29,5 @@ export function createKafkaMicroserviceOptions(
         autoCommit: false,
       },
     },
-  } as MicroserviceOptions;
+  };
 }

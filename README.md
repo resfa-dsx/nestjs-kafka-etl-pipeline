@@ -51,6 +51,8 @@ docker compose up -d
 pnpm db:migrate
 ```
 
+The local broker is Redpanda, exposed on `localhost:9092` and used through the Kafka protocol by NestJS.
+PostgreSQL is exposed on `localhost:5433` to avoid conflicts with a local PostgreSQL server on the default port.
 Kafka UI is available at `http://localhost:8080`.
 
 ## Running The Apps

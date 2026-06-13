@@ -63,7 +63,9 @@ export class ActivityEventsService {
       ...request,
       eventId: request.eventId ?? randomUUID(),
       correlationId:
-        request.correlationId ?? normalizeHeader(correlationIdHeader) ?? randomUUID(),
+        request.correlationId ??
+        normalizeHeader(correlationIdHeader) ??
+        randomUUID(),
       occurredAt: request.occurredAt ?? now,
       receivedAt: now,
     };

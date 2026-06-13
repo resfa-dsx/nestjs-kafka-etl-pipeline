@@ -9,7 +9,7 @@ export const envSchema = z.object({
   DATABASE_URL: z
     .string()
     .url()
-    .default('postgresql://postgres:postgres@localhost:5432/etl?schema=public'),
+    .default('postgresql://postgres:postgres@localhost:5433/etl?schema=public'),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
