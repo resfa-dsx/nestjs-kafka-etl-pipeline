@@ -108,6 +108,104 @@ The API validates the body, generates missing identifiers, publishes to `raw.act
 }
 ```
 
+## Verify The Pipeline
+
+Follow these steps to verify the full pipeline end to end.
+
+1. Start the local infrastructure:
+
+```bash
+docker compose up -d
+```
+
+2. Run database migrations:
+
+```bash
+pnpm db:migrate
+```
+
+3. Start the API:
+
+```bash
+pnpm dev:api
+```
+
+4. Start the normalizer worker in another terminal:
+
+```bash
+pnpm dev:normalizer
+```
+
+5. Start the transformer worker in another terminal:
+
+```bash
+pnpm dev:transformer
+```
+
+6. Start the loader worker in another terminal:
+
+```bash
+pnpm dev:loader
+```
+
+7. Send a valid activity event:
+
+```bash
+curl -X POST http://localhost:3000/activity-events \
+  -H 'Content-Type: application/json' \
+  -H 'x-correlation-id: 53f94f5d-7fe9-4f72-bcb8-9d8e10ad47dd' \
+  -d '{
+    "userId": "user-123",
+    "eventType": "page.view",
+    "source": "web",
+    "payload": { "path": "/pricing" },
+    "metadata": { "userAgent": "curl" }
+  }'
+```
+
+8. Open Kafka UI at `http://localhost:8080` and check that the event flows through:
+
+- `raw.activity-events.v1`
+- `normalized.activity-events.v1`
+- `enriched.activity-events.v1`
+
+9. Open Prisma Studio or query PostgreSQL to verify that the event was inserted into `activity_events`:
+
+```bash
+pnpm db:studio
+```
+
+```bash
+docker compose exec postgres psql -U postgres -d etl \
+  -c 'select event_id, correlation_id, user_id, event_type, event_category, source from activity_events order by created_at desc limit 5;'
+```
+
+10. Send an invalid event and verify that it appears in `dead-letter.activity-events.v1`:
+
+```bash
+curl -X POST http://localhost:3000/activity-events \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "userId": "user-123",
+    "eventType": "order.created",
+    "source": "web"
+  }'
+```
+
+This request is rejected by the API because `eventType` is not part of the supported contract. To verify worker-level DLQ behavior directly, produce an invalid raw Kafka message:
+
+```bash
+printf '{"eventId":"not-a-uuid"}\n' | docker compose exec -T redpanda \
+  rpk topic produce raw.activity-events.v1 --brokers localhost:9092
+```
+
+Then consume one DLQ message:
+
+```bash
+docker compose exec -T redpanda \
+  rpk topic consume dead-letter.activity-events.v1 --brokers localhost:9092 -n 1
+```
+
 ## Processing Guarantees
 
 This project claims at-least-once processing with idempotent consumers. It does not claim exactly-once processing.
