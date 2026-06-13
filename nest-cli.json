@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "defaultLibraryPrefix": "app",
+  "sourceRoot": "apps/api/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": true,
+    "tsConfigPath": "apps/api/tsconfig.app.json"
+  },
+  "monorepo": true,
+  "root": "apps/api",
+  "projects": {
+    "api": {
+      "type": "application",
+      "root": "apps/api",
+      "entryFile": "main",
+      "sourceRoot": "apps/api/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api/tsconfig.app.json"
+      }
+    },
+    "config": {
+      "type": "library",
+      "root": "libs/config",
+      "entryFile": "index",
+      "sourceRoot": "libs/config/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/config/tsconfig.lib.json"
+      }
+    },
+    "contracts": {
+      "type": "library",
+      "root": "libs/contracts",
+      "entryFile": "index",
+      "sourceRoot": "libs/contracts/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/contracts/tsconfig.lib.json"
+      }
+    },
+    "database": {
+      "type": "library",
+      "root": "libs/database",
+      "entryFile": "index",
+      "sourceRoot": "libs/database/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/database/tsconfig.lib.json"
+      }
+    },
+    "kafka": {
+      "type": "library",
+      "root": "libs/kafka",
+      "entryFile": "index",
+      "sourceRoot": "libs/kafka/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/kafka/tsconfig.lib.json"
+      }
+    },
+    "loader-worker": {
+      "type": "application",
+      "root": "apps/loader-worker",
+      "entryFile": "main",
+      "sourceRoot": "apps/loader-worker/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/loader-worker/tsconfig.app.json"
+      }
+    },
+    "logger": {
+      "type": "library",
+      "root": "libs/logger",
+      "entryFile": "index",
+      "sourceRoot": "libs/logger/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/logger/tsconfig.lib.json"
+      }
+    },
+    "normalizer-worker": {
+      "type": "application",
+      "root": "apps/normalizer-worker",
+      "entryFile": "main",
+      "sourceRoot": "apps/normalizer-worker/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/normalizer-worker/tsconfig.app.json"
+      }
+    },
+    "transformer-worker": {
+      "type": "application",
+      "root": "apps/transformer-worker",
+      "entryFile": "main",
+      "sourceRoot": "apps/transformer-worker/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/transformer-worker/tsconfig.app.json"
+      }
+    }
+  }
+}
