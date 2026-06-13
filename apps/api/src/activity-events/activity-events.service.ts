@@ -7,7 +7,9 @@ import {
 import { KAFKA_TOPICS, KafkaProducerService } from 'app/kafka';
 import { StructuredLogger } from 'app/logger';
 import { randomUUID } from 'crypto';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
+
+const correlationIdHeaderSchema = z.string().uuid();
 
 @Injectable()
 export class ActivityEventsService {
@@ -58,25 +60,37 @@ export class ActivityEventsService {
     correlationIdHeader?: string,
   ): RawActivityEventV1 {
     const now = new Date().toISOString();
+    const headerCorrelationId = parseCorrelationIdHeader(correlationIdHeader);
 
     return {
       ...request,
       eventId: request.eventId ?? randomUUID(),
       correlationId:
-        request.correlationId ??
-        normalizeHeader(correlationIdHeader) ??
-        randomUUID(),
+        request.correlationId ?? headerCorrelationId ?? randomUUID(),
       occurredAt: request.occurredAt ?? now,
       receivedAt: now,
     };
   }
 }
 
-function normalizeHeader(header?: string): string | undefined {
+function parseCorrelationIdHeader(header?: string): string | undefined {
   if (!header) {
     return undefined;
   }
 
   const trimmed = header.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+
+  const parsed = correlationIdHeaderSchema.safeParse(trimmed);
+
+  if (!parsed.success) {
+    throw new BadRequestException({
+      message: 'Invalid x-correlation-id header. Expected a UUID.',
+    });
+  }
+
+  return parsed.data;
 }
