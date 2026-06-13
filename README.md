@@ -1,98 +1,169 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NestJS Kafka ETL Pipeline
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A production-style ETL pipeline built as a NestJS monorepo with pnpm, Kafka, PostgreSQL, Prisma and official NestJS Kafka microservices.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+The project is designed as a GitHub portfolio repository: it demonstrates clean module boundaries, shared contracts, idempotent consumers, dead-letter queues and an explicit at-least-once processing model.
 
-## Description
+## Architecture
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ pnpm install
+```mermaid
+flowchart LR
+  Client[HTTP client] --> API[Ingestion API]
+  API --> Raw[raw.activity-events.v1]
+  Raw --> Normalizer[Normalizer Worker]
+  Normalizer --> Normalized[normalized.activity-events.v1]
+  Normalized --> Transformer[Transformer Worker]
+  Transformer --> Enriched[enriched.activity-events.v1]
+  Enriched --> Loader[Loader Worker]
+  Loader --> Postgres[(PostgreSQL)]
+  Normalizer --> DLQ[dead-letter.activity-events.v1]
+  Transformer --> DLQ
+  Loader --> DLQ
 ```
 
-## Compile and run the project
+## Repository Layout
+
+- `apps/api`: NestJS HTTP application exposing `POST /activity-events`.
+- `apps/normalizer-worker`: NestJS Kafka microservice consuming raw events.
+- `apps/transformer-worker`: NestJS Kafka microservice enriching normalized events.
+- `apps/loader-worker`: NestJS Kafka microservice writing enriched events to PostgreSQL.
+- `libs/contracts`: Zod schemas and TypeScript event contracts.
+- `libs/kafka`: Kafka topics, NestJS Kafka client module, microservice options and offset commit helper.
+- `libs/database`: Prisma schema, Prisma service and idempotency service.
+- `libs/config`: shared environment validation.
+- `libs/logger`: structured JSON logger.
+
+## Kafka Topics
+
+Topic names are centralized in `libs/kafka/src/kafka.constants.ts`.
+
+- `raw.activity-events.v1`
+- `normalized.activity-events.v1`
+- `enriched.activity-events.v1`
+- `dead-letter.activity-events.v1`
+
+## Local Setup
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm install
+cp .env.example .env
+docker compose up -d
+pnpm db:migrate
 ```
 
-## Run tests
+Kafka UI is available at `http://localhost:8080`.
+
+## Running The Apps
+
+Use one terminal per process:
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+pnpm dev:api
+pnpm dev:normalizer
+pnpm dev:transformer
+pnpm dev:loader
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Production-style start commands are also available:
 
 ```bash
-$ pnpm install -g mau
-$ mau deploy
+pnpm start:api
+pnpm start:normalizer
+pnpm start:transformer
+pnpm start:loader
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Example Request
 
-## Resources
+```bash
+curl -X POST http://localhost:3000/activity-events \
+  -H 'Content-Type: application/json' \
+  -H 'x-correlation-id: 53f94f5d-7fe9-4f72-bcb8-9d8e10ad47dd' \
+  -d '{
+    "userId": "user-123",
+    "eventType": "page.view",
+    "source": "web",
+    "payload": { "path": "/pricing" },
+    "metadata": { "userAgent": "curl" }
+  }'
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+The API validates the body, generates missing identifiers, publishes to `raw.activity-events.v1`, and returns:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```json
+{
+  "eventId": "generated-uuid",
+  "correlationId": "53f94f5d-7fe9-4f72-bcb8-9d8e10ad47dd",
+  "status": "accepted"
+}
+```
 
-## Support
+## Processing Guarantees
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+This project claims at-least-once processing with idempotent consumers. It does not claim exactly-once processing.
 
-## Stay in touch
+Each worker validates the incoming Kafka payload, checks `processed_kafka_messages` for `(consumerName, eventId)`, processes the event if it has not been handled by that consumer, records the processed message, and only then commits the Kafka offset.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+The loader uses Prisma `upsert` on `activity_events.eventId`, so repeated delivery of the same enriched event is retry-safe.
 
-## License
+## Offset Commit Strategy
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Workers are created with `NestFactory.createMicroservice` and `Transport.KAFKA`. Kafka auto-commit is disabled in the shared microservice options.
+
+Each controller receives `KafkaContext`, delegates processing to its service, then calls the shared `commitKafkaOffset` helper. The committed offset is `message.offset + 1`, so the next poll starts after the successfully handled message.
+
+If processing fails and the event cannot be sent to the DLQ, the offset is not committed and Kafka can redeliver the message.
+
+## Dead-Letter Queue
+
+Invalid or failed events are published to `dead-letter.activity-events.v1` using the shared NestJS Kafka producer service. DLQ payloads include:
+
+- `eventId` when available
+- `correlationId` when available
+- `originalTopic`
+- `consumerName`
+- `reason`
+- `failedAt`
+- `originalPayload`
+
+No invalid event is silently ignored.
+
+## Database
+
+Prisma models:
+
+- `activity_events`: final loaded activity events.
+- `processed_kafka_messages`: idempotency ledger with a unique constraint on `(consumerName, eventId)`.
+
+Useful commands:
+
+```bash
+pnpm db:migrate
+pnpm db:studio
+pnpm db:generate
+```
+
+## Quality Checks
+
+```bash
+pnpm format
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
+## Production Considerations
+
+- Create topics explicitly with partitions and retention policies instead of relying on auto-creation.
+- Add schema registry or contract compatibility checks for event evolution.
+- Add retry policies with backoff and alerting around DLQ volume.
+- Use secrets management for database and Kafka credentials.
+- Add OpenTelemetry traces keyed by `correlationId`.
+- Add integration tests with Testcontainers or a dedicated CI Kafka/PostgreSQL environment.
+
+## Possible Improvements
+
+- Add a replay command for DLQ events.
+- Add a read API for loaded activity events.
+- Add consumer lag dashboards.
+- Add transactional outbox patterns for stronger producer consistency.
